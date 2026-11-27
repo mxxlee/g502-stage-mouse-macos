@@ -1175,21 +1175,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func postNativeMiddleClick(at location: CGPoint) {
-        guard let down = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseDown,
-            mouseCursorPosition: location,
-            mouseButton: .center
-        ), let up = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseUp,
-            mouseCursorPosition: location,
-            mouseButton: .center
+        guard let (down, up) = SyntheticClick.events(
+            button: 2,
+            at: location,
+            marker: Self.syntheticMouseEventMarker
         ) else { return }
-        for event in [down, up] {
-            event.setIntegerValueField(.eventSourceUserData, value: Self.syntheticMouseEventMarker)
-            event.setIntegerValueField(.mouseEventButtonNumber, value: 2)
-        }
         down.post(tap: .cghidEventTap)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.012) {
             up.post(tap: .cghidEventTap)
@@ -1325,28 +1315,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func auxiliaryMouseButton(number: UInt32) {
         guard let location = CGEvent(source: nil)?.location,
-              let button = CGMouseButton(rawValue: number),
-              let down = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseDown,
-            mouseCursorPosition: location,
-            mouseButton: button
-        ),
-              let up = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseUp,
-            mouseCursorPosition: location,
-            mouseButton: button
-        ) else {
+              let (down, up) = SyntheticClick.events(
+                button: number,
+                at: location,
+                marker: Self.syntheticMouseEventMarker
+              ) else {
             return
-        }
-        for event in [down, up] {
-            event.setIntegerValueField(
-                .eventSourceUserData,
-                value: Self.syntheticMouseEventMarker
-            )
-            event.setIntegerValueField(.mouseEventButtonNumber, value: Int64(number))
-            event.setIntegerValueField(.mouseEventClickState, value: 1)
         }
         syntheticNavigationEventDeadline = ProcessInfo.processInfo.systemUptime + 0.12
         down.post(tap: .cghidEventTap)
