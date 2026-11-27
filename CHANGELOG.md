@@ -23,6 +23,9 @@ the mouse's onboard memory.
   `profile backup-raw` and `profile restore-raw` for a byte-for-byte backup of the
   mouse's profile memory.
 - Cmd+W, Cmd+M, Cmd+Q and Ctrl+Cmd+F in the configuration window.
+- Menu warnings when Logitech G HUB is running, because it overrides DPI and
+  button settings, and when Input Monitoring is off, because G6 to G9 then do
+  nothing.
 
 ### Changed
 
@@ -42,6 +45,8 @@ the mouse's onboard memory.
 - A failed button lookup could leave the mouse in host mode.
 - Session DPI changes failed on the USB-only G502 X.
 - The version shown in the menu now follows the app's real version.
+- The middle click from G3 set to System Default, and the Back/Forward clicks,
+  were ignored by apps because they had no click count.
 
 ### Known limits
 
@@ -50,6 +55,8 @@ the mouse's onboard memory.
 - Saving to the onboard profile writes the mouse's flash memory. Make a backup
   first (see the README).
 - Not tested on a LIGHTSPEED receiver or POWERPLAY with this release.
+- Logitech G HUB must not run at the same time: it re-applies its own profile,
+  for example after the Mac wakes.
 
 ## [14.7] - 2026-07-31
 
