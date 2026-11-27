@@ -29,6 +29,8 @@
 "menu.openAccessibilitySettings" = "Ouvrir les réglages d’accessibilité";
 "menu.testMissionControl" = "Tester Mission Control maintenant";
 "menu.openInputMonitoringSettings" = "Ouvrir les réglages Surveillance de l’entrée";
+"warning.gHubRunning" = "⚠️ Logitech G HUB est ouvert : il remplace le DPI et les boutons. Quittez-le ou désinstallez-le.";
+"warning.inputMonitoringOff" = "⚠️ Surveillance de l’entrée désactivée : G6–G9 ne fonctionnent pas. Cliquez pour ouvrir les réglages.";
 "menu.hidDiagnostic" = "Diagnostic POWERPLAY / HID++…";
 "menu.restoreOriginalProfile" = "Restaurer le profil original (retirer F13–F19)…";
 "menu.restartDetection" = "Relancer la détection";

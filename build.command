@@ -91,6 +91,13 @@ CLANG_MODULE_CACHE_PATH="$MODULE_CACHE" /usr/bin/swiftc \
 "$MODULE_CACHE/verify_synthetic_click"
 
 CLANG_MODULE_CACHE_PATH="$MODULE_CACHE" /usr/bin/swiftc \
+  -parse-as-library \
+  "$SCRIPT_DIR/work/verify_conflicting_software.swift" \
+  "$SCRIPT_DIR/Sources/G502StageMouse/ConflictingSoftware.swift" \
+  -o "$MODULE_CACHE/verify_conflicting_software"
+"$MODULE_CACHE/verify_conflicting_software"
+
+CLANG_MODULE_CACHE_PATH="$MODULE_CACHE" /usr/bin/swiftc \
   -sdk "$SDK" \
   -target arm64-apple-macosx13.0 \
   -O \
