@@ -164,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var swipeEventTap: CFMachPort?
     private var swipeRunLoopSource: CFRunLoopSource?
     private var desktopSwipeButton: Int?
+    private var conflictingSoftware: [ConflictingSoftware] = []
     private var desktopSwipeDistance = DesktopSwipeGesture.defaultActivationDistance
     private var desktopSwipeReversed = false
     private var desktopSwipeGesture: DesktopSwipeGesture?
@@ -237,6 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         makeMenu()
         makeMainMenu()
         observePowerState()
+        observeConflictingSoftware()
         startHIDMonitor()
         startButtonSpy()
         requestInputMonitoring()
@@ -244,6 +246,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startEventTap()
         startHoverEventTap()
         startUpdateMonitoring()
+    }
+
+    private func observeConflictingSoftware() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            center.addObserver(
+                self,
+                selector: #selector(runningApplicationsChanged(_:)),
+                name: name,
+                object: nil
+            )
+        }
+        refreshConflictingSoftware()
+    }
+
+    @objc private func runningApplicationsChanged(_ notification: Notification) {
+        refreshConflictingSoftware()
+    }
+
+    private func refreshConflictingSoftware() {
+        let applications = NSWorkspace.shared.runningApplications
+        let detected = ConflictingSoftware.detect(
+            executables: runningExecutableNames()
+                + applications.compactMap { $0.executableURL?.lastPathComponent },
+            bundleIdentifiers: applications.compactMap(\.bundleIdentifier)
+        )
+        guard detected != conflictingSoftware else { return }
+        conflictingSoftware = detected
+        if detected.contains(.gHub) {
+            appendButtonSpyDiagnostic(L10n.string("warning.gHubRunning"))
+        }
+        rebuildMenu()
+    }
+
+    private func runningExecutableNames() -> [String] {
+        let count = proc_listallpids(nil, 0)
+        guard count > 0 else { return [] }
+        var pids = [pid_t](repeating: 0, count: Int(count) * 2)
+        let filled = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+        guard filled > 0 else { return [] }
+        var buffer = [CChar](repeating: 0, count: 64)
+        return pids.prefix(Int(filled)).compactMap { pid in
+            guard pid > 0, proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+            return String(cString: buffer)
+        }
     }
 
     private func observePowerState() {
@@ -452,6 +499,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let batteryItem = NSMenuItem(title: batteryDisplayText(), action: nil, keyEquivalent: "")
         batteryItem.isEnabled = false
         menu.addItem(batteryItem)
+
+        if !CGPreflightListenEventAccess() {
+            let warning = NSMenuItem(
+                title: L10n.string("warning.inputMonitoringOff"),
+                action: #selector(openInputMonitoring),
+                keyEquivalent: ""
+            )
+            warning.target = self
+            menu.addItem(warning)
+        }
+        if conflictingSoftware.contains(.gHub) {
+            let warning = NSMenuItem(title: L10n.string("warning.gHubRunning"), action: nil, keyEquivalent: "")
+            warning.isEnabled = false
+            menu.addItem(warning)
+        }
         menu.addItem(.separator())
 
         let detection = NSMenuItem(
@@ -1175,21 +1237,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func postNativeMiddleClick(at location: CGPoint) {
-        guard let down = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseDown,
-            mouseCursorPosition: location,
-            mouseButton: .center
-        ), let up = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseUp,
-            mouseCursorPosition: location,
-            mouseButton: .center
+        guard let (down, up) = SyntheticClick.events(
+            button: 2,
+            at: location,
+            marker: Self.syntheticMouseEventMarker
         ) else { return }
-        for event in [down, up] {
-            event.setIntegerValueField(.eventSourceUserData, value: Self.syntheticMouseEventMarker)
-            event.setIntegerValueField(.mouseEventButtonNumber, value: 2)
-        }
         down.post(tap: .cghidEventTap)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.012) {
             up.post(tap: .cghidEventTap)
@@ -1325,28 +1377,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func auxiliaryMouseButton(number: UInt32) {
         guard let location = CGEvent(source: nil)?.location,
-              let button = CGMouseButton(rawValue: number),
-              let down = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseDown,
-            mouseCursorPosition: location,
-            mouseButton: button
-        ),
-              let up = CGEvent(
-            mouseEventSource: nil,
-            mouseType: .otherMouseUp,
-            mouseCursorPosition: location,
-            mouseButton: button
-        ) else {
+              let (down, up) = SyntheticClick.events(
+                button: number,
+                at: location,
+                marker: Self.syntheticMouseEventMarker
+              ) else {
             return
-        }
-        for event in [down, up] {
-            event.setIntegerValueField(
-                .eventSourceUserData,
-                value: Self.syntheticMouseEventMarker
-            )
-            event.setIntegerValueField(.mouseEventButtonNumber, value: Int64(number))
-            event.setIntegerValueField(.mouseEventClickState, value: 1)
         }
         syntheticNavigationEventDeadline = ProcessInfo.processInfo.systemUptime + 0.12
         down.post(tap: .cghidEventTap)

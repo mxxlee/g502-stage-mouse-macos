@@ -29,6 +29,8 @@
 "menu.openAccessibilitySettings" = "Open Accessibility Settings";
 "menu.testMissionControl" = "Test Mission Control Now";
 "menu.openInputMonitoringSettings" = "Open Input Monitoring Settings";
+"warning.gHubRunning" = "⚠️ Logitech G HUB is running: it overrides DPI and button settings. Quit or uninstall it.";
+"warning.inputMonitoringOff" = "⚠️ Input Monitoring is off: G6–G9 won’t work. Click to open settings.";
 "menu.hidDiagnostic" = "POWERPLAY / HID++ Diagnostics…";
 "menu.restoreOriginalProfile" = "Restore Original Profile (Remove F13–F19)…";
 "menu.restartDetection" = "Restart Detection";

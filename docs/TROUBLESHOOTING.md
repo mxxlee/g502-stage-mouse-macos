@@ -28,6 +28,21 @@ If the manual action helps but the automatic mode does not, record whether the
 failure followed a drag, keyboard input, full-screen transition, display wake,
 or click. Those guards are intentional and useful in a bug report.
 
+## Settings revert after sleep, or a button does something unexpected
+
+Logitech G HUB re-applies its own profile to the mouse, for example about 12
+seconds after the Mac wakes, which resets the DPI and can change what a button
+does. The menu shows a warning while G HUB is running. Quit or uninstall G HUB
+while you use G502 Stage Mouse.
+
+## G6 to G9 do nothing
+
+These buttons only reach the app through button capture, which needs Input
+Monitoring. Each new ad-hoc build is a new app to macOS, so the permission can
+be lost after an update. The menu shows a warning when it is off. Remove
+**G502 Stage Mouse** from Privacy & Security → Input Monitoring, add it again,
+and relaunch the app.
+
 ## Middle click triggers instead of scrolling
 
 Free-scroll activates only after the pointer moves at least 10 points while the
